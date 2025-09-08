@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VEO31 - AI Video Creation Platform</title>
+    <meta name="description" content="AI-powered video creation platform using VEO3 API">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="loading-screen">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <h2>VEO31</h2>
+                <p>AI Video Creation Platform</p>
+            </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="login-screen" class="login-screen hidden">
+            <div class="login-container">
+                <div class="login-header">
+                    <h1>VEO31</h1>
+                    <p>AI Video Creation Platform</p>
+                </div>
+                <form id="login-form" class="login-form">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+                <div id="login-error" class="error-message hidden"></div>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div id="main-app" class="main-app hidden">
+            <!-- Navigation Sidebar -->
+            <nav id="sidebar" class="sidebar">
+                <div class="sidebar-header">
+                    <h2>VEO31</h2>
+                    <button id="sidebar-toggle" class="sidebar-toggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+                
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="#dashboard" class="nav-link active" data-module="dashboard">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#editor" class="nav-link" data-module="editor">
+                            <i class="fas fa-edit"></i>
+                            <span>Video Editor</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#series" class="nav-link" data-module="series">
+                            <i class="fas fa-film"></i>
+                            <span>Video Series</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#release" class="nav-link" data-module="release">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>Release Calendar</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#export" class="nav-link" data-module="export">
+                            <i class="fas fa-download"></i>
+                            <span>Export</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="sidebar-footer">
+                    <div class="user-info">
+                        <img id="user-avatar" src="/images/default-avatar.png" alt="User Avatar">
+                        <div class="user-details">
+                            <span id="user-name">User Name</span>
+                            <span id="user-email">user@example.com</span>
+                        </div>
+                    </div>
+                    <div class="settings-menu">
+                        <button id="settings-toggle" class="settings-toggle">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                        <div id="settings-dropdown" class="settings-dropdown hidden">
+                            <a href="#settings-general" class="settings-link">
+                                <i class="fas fa-user"></i>
+                                <span>General</span>
+                            </a>
+                            <a href="#settings-account" class="settings-link">
+                                <i class="fas fa-user-circle"></i>
+                                <span>Account</span>
+                            </a>
+                            <a href="#settings-billing" class="settings-link">
+                                <i class="fas fa-credit-card"></i>
+                                <span>Billing</span>
+                            </a>
+                            <a href="#settings-social" class="settings-link">
+                                <i class="fas fa-share-alt"></i>
+                                <span>Social Media</span>
+                            </a>
+                            <button id="logout-btn" class="settings-link logout-btn">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Logout</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Main Content Area -->
+            <main id="main-content" class="main-content">
+                <!-- Dashboard Module -->
+                <div id="dashboard-module" class="module-content active">
+                    <div class="module-header">
+                        <h1>Dashboard</h1>
+                        <p>Welcome to your video creation workspace</p>
+                    </div>
+                    
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card create-video-card">
+                            <div class="card-icon">
+                                <i class="fas fa-video"></i>
+                            </div>
+                            <h3>Create Video</h3>
+                            <p>Generate AI-powered videos using VEO3</p>
+                            <button class="btn btn-primary" id="create-video-btn">
+                                <i class="fas fa-plus"></i>
+                                Create Video
+                            </button>
+                        </div>
+                        
+                        <div class="dashboard-card tutorials-card">
+                            <div class="card-icon">
+                                <i class="fas fa-graduation-cap"></i>
+                            </div>
+                            <h3>Tutorials</h3>
+                            <p>Learn how to create amazing videos</p>
+                            <div class="tutorial-links">
+                                <a href="#" class="tutorial-link">
+                                    <i class="fab fa-youtube"></i>
+                                    Getting Started
+                                </a>
+                                <a href="#" class="tutorial-link">
+                                    <i class="fab fa-youtube"></i>
+                                    Advanced Features
+                                </a>
+                                <a href="#" class="tutorial-link">
+                                    <i class="fab fa-youtube"></i>
+                                    Best Practices
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video Editor Module -->
+                <div id="editor-module" class="module-content">
+                    <div class="module-header">
+                        <h1>Video Editor</h1>
+                        <p>Create and edit videos with AI assistance</p>
+                    </div>
+                    
+                    <div class="editor-container">
+                        <div class="editor-main">
+                            <div class="create-blank-video">
+                                <div class="blank-video-icon">
+                                    <i class="fas fa-plus-circle"></i>
+                                </div>
+                                <h3>Create Blank Video</h3>
+                                <p>Start with a blank canvas and build your story</p>
+                                <button class="btn btn-primary btn-large" id="create-blank-video-btn">
+                                    <i class="fas fa-plus"></i>
+                                    Create Blank Video
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video Series Module -->
+                <div id="series-module" class="module-content">
+                    <div class="module-header">
+                        <h1>Video Series</h1>
+                        <p>Create engaging video series with AI</p>
+                    </div>
+                    
+                    <div class="series-container">
+                        <div class="series-types">
+                            <button class="series-type-btn active" data-type="faceless">
+                                <i class="fas fa-user-secret"></i>
+                                Faceless Video
+                            </button>
+                            <button class="series-type-btn" data-type="ugc">
+                                <i class="fas fa-users"></i>
+                                UGC Video
+                            </button>
+                            <button class="series-type-btn" data-type="gameplay">
+                                <i class="fas fa-gamepad"></i>
+                                Gameplay Video
+                            </button>
+                            <button class="series-type-btn" data-type="ugc-ads">
+                                <i class="fas fa-ad"></i>
+                                UGC Ads
+                            </button>
+                            <button class="series-type-btn" data-type="italian-brainrot">
+                                <i class="fas fa-brain"></i>
+                                Italian Brainrot
+                            </button>
+                            <button class="series-type-btn" data-type="pov">
+                                <i class="fas fa-eye"></i>
+                                POV Video
+                            </button>
+                        </div>
+                        
+                        <div class="series-form">
+                            <h3>Series Details</h3>
+                            <form id="series-form">
+                                <div class="form-group">
+                                    <label for="series-topics">Series Topics</label>
+                                    <textarea id="series-topics" name="topics" placeholder="Enter your series topics..."></textarea>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="video-duration">Video Duration</label>
+                                    <input type="range" id="video-duration" name="duration" min="15" max="300" value="60">
+                                    <span id="duration-display">60 seconds</span>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="example-scripts">Example Scripts</label>
+                                    <textarea id="example-scripts" name="scripts" placeholder="Enter example scripts..."></textarea>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="media-image">Choose Media Image</label>
+                                    <input type="file" id="media-image" name="image" accept="image/*">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="voice-selection">Choose Voice</label>
+                                    <select id="voice-selection" name="voice">
+                                        <option value="male-1">Male Voice 1</option>
+                                        <option value="male-2">Male Voice 2</option>
+                                        <option value="female-1">Female Voice 1</option>
+                                        <option value="female-2">Female Voice 2</option>
+                                    </select>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-play"></i>
+                                    Create Series
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Release Calendar Module -->
+                <div id="release-module" class="module-content">
+                    <div class="module-header">
+                        <h1>Release Calendar</h1>
+                        <p>Schedule and manage your video releases</p>
+                    </div>
+                    
+                    <div class="calendar-container">
+                        <div class="calendar-header">
+                            <button class="btn btn-secondary" id="add-schedule-btn">
+                                <i class="fas fa-plus"></i>
+                                Add Schedule
+                            </button>
+                        </div>
+                        
+                        <div class="calendar-grid">
+                            <div class="calendar-sidebar">
+                                <div class="platform-filters">
+                                    <h4>Platforms</h4>
+                                    <label class="platform-filter">
+                                        <input type="checkbox" value="youtube" checked>
+                                        <i class="fab fa-youtube"></i>
+                                        YouTube
+                                    </label>
+                                    <label class="platform-filter">
+                                        <input type="checkbox" value="tiktok" checked>
+                                        <i class="fab fa-tiktok"></i>
+                                        TikTok
+                                    </label>
+                                    <label class="platform-filter">
+                                        <input type="checkbox" value="instagram" checked>
+                                        <i class="fab fa-instagram"></i>
+                                        Instagram
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="calendar-main">
+                                <div id="calendar-view"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Module -->
+                <div id="export-module" class="module-content">
+                    <div class="module-header">
+                        <h1>Export</h1>
+                        <p>Download and manage your created videos</p>
+                    </div>
+                    
+                    <div class="export-container">
+                        <div class="export-filters">
+                            <input type="text" id="search-videos" placeholder="Search videos...">
+                            <select id="filter-status">
+                                <option value="all">All Status</option>
+                                <option value="completed">Completed</option>
+                                <option value="processing">Processing</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                        
+                        <div class="videos-grid" id="videos-grid">
+                            <!-- Videos will be loaded here dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Modules -->
+                <div id="settings-general" class="module-content">
+                    <div class="module-header">
+                        <h1>General Settings</h1>
+                        <p>Manage your subscription and preferences</p>
+                    </div>
+                    
+                    <div class="settings-container">
+                        <div class="subscription-info">
+                            <h3>Subscription Level</h3>
+                            <div class="subscription-card">
+                                <h4>Pro Plan</h4>
+                                <p>Unlimited video creation</p>
+                                <button class="btn btn-secondary">Upgrade</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="settings-account" class="module-content">
+                    <div class="module-header">
+                        <h1>Account Settings</h1>
+                        <p>Manage your account information</p>
+                    </div>
+                    
+                    <div class="settings-container">
+                        <form id="account-form" class="settings-form">
+                            <div class="form-group">
+                                <label for="account-username">Username</label>
+                                <input type="text" id="account-username" name="username">
+                            </div>
+                            <div class="form-group">
+                                <label for="account-email">Email</label>
+                                <input type="email" id="account-email" name="email">
+                            </div>
+                            <div class="form-group">
+                                <label for="account-contact">Contact</label>
+                                <input type="text" id="account-contact" name="contact">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="settings-billing" class="module-content">
+                    <div class="module-header">
+                        <h1>Billing</h1>
+                        <p>Manage your billing information</p>
+                    </div>
+                    
+                    <div class="settings-container">
+                        <div class="billing-info">
+                            <h3>Current Plan</h3>
+                            <p>Pro Plan - $29/month</p>
+                            <button class="btn btn-secondary">Manage Billing</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="settings-social" class="module-content">
+                    <div class="module-header">
+                        <h1>Social Media Connections</h1>
+                        <p>Connect your social media accounts</p>
+                    </div>
+                    
+                    <div class="settings-container">
+                        <div class="social-connections">
+                            <div class="social-connection">
+                                <div class="social-icon">
+                                    <i class="fab fa-youtube"></i>
+                                </div>
+                                <div class="social-info">
+                                    <h4>YouTube</h4>
+                                    <p>Connect to upload videos directly</p>
+                                </div>
+                                <button class="btn btn-primary" id="connect-youtube">Connect</button>
+                            </div>
+                            
+                            <div class="social-connection">
+                                <div class="social-icon">
+                                    <i class="fab fa-instagram"></i>
+                                </div>
+                                <div class="social-info">
+                                    <h4>Instagram</h4>
+                                    <p>Connect to share on Instagram</p>
+                                </div>
+                                <button class="btn btn-primary" id="connect-instagram">Connect</button>
+                            </div>
+                            
+                            <div class="social-connection">
+                                <div class="social-icon">
+                                    <i class="fab fa-tiktok"></i>
+                                </div>
+                                <div class="social-info">
+                                    <h4>TikTok</h4>
+                                    <p>Connect to upload to TikTok</p>
+                                </div>
+                                <button class="btn btn-primary" id="connect-tiktok">Connect</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="create-video-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create Video</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="create-video-form">
+                    <div class="form-group">
+                        <label for="video-story">Story/Text</label>
+                        <textarea id="video-story" name="story" placeholder="Enter your story or text for video generation..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="video-image">Upload Image (Optional)</label>
+                        <input type="file" id="video-image" name="image" accept="image/*">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Video</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="create-blank-video-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create Blank Video</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="create-blank-video-form">
+                    <div class="form-group">
+                        <label for="blank-video-image">Upload Image</label>
+                        <input type="file" id="blank-video-image" name="image" accept="image/*" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="blank-video-text">Video Creation Text</label>
+                        <textarea id="blank-video-text" name="text" placeholder="Enter text for video creation..." required></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Video</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification System -->
+    <div id="notification-container" class="notification-container"></div>
+</body>
+</html>

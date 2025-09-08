@@ -1,0 +1,141 @@
+# Cloud Run configuration for VEO31 Backend
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: veo31-backend
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+    run.googleapis.com/execution-environment: gen2
+  labels:
+    app: veo31
+    service: backend
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "5"
+        autoscaling.knative.dev/minScale: "1"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      serviceAccountName: veo31-service-account@PROJECT_ID.iam.gserviceaccount.com
+      containers:
+      - image: REGION-docker.pkg.dev/PROJECT_ID/veo31/backend:latest
+        name: backend
+        ports:
+        - containerPort: 8000
+          name: http1
+        env:
+        - name: DEBUG
+          value: "False"
+        - name: DJANGO_SETTINGS_MODULE
+          value: "veo31.settings"
+        - name: POSTGRES_HOST
+          value: "/cloudsql/PROJECT_ID:REGION:DB_INSTANCE_NAME"
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          value: "veo31_videos"
+        - name: POSTGRES_USER
+          value: "veo31_user"
+        - name: MONGODB_URI
+          value: "mongodb://mongodb:27017/veo31_analytics"
+        - name: REDIS_URL
+          value: "redis://redis:6379/0"
+        - name: GOOGLE_CLOUD_PROJECT_ID
+          value: "PROJECT_ID"
+        - name: GOOGLE_CLOUD_BUCKET_NAME
+          value: "veo31-videos"
+        - name: GS_PROJECT_ID
+          value: "PROJECT_ID"
+        - name: VEO3_API_URL
+          value: "https://api.veo3.com/v1"
+        - name: EMAIL_HOST
+          value: "smtp.gmail.com"
+        - name: EMAIL_PORT
+          value: "587"
+        - name: EMAIL_USE_TLS
+          value: "True"
+        - name: ALLOWED_HOSTS
+          value: "veo31-backend-HASH-REGION.a.run.app,localhost,127.0.0.1"
+        - name: CORS_ALLOWED_ORIGINS
+          value: "https://veo31-frontend-HASH-REGION.a.run.app"
+        - name: MAX_UPLOAD_SIZE
+          value: "104857600"
+        - name: ALLOWED_VIDEO_EXTENSIONS
+          value: ".mp4,.avi,.mov,.wmv,.flv"
+        - name: ALLOWED_IMAGE_EXTENSIONS
+          value: ".jpg,.jpeg,.png,.gif,.bmp"
+        envFrom:
+        - secretKeyRef:
+            name: veo31-secrets
+            items:
+            - key: DJANGO_SECRET_KEY
+              name: DJANGO_SECRET_KEY
+            - key: VEO3_API_KEY
+              name: VEO3_API_KEY
+            - key: POSTGRES_PASSWORD
+              name: POSTGRES_PASSWORD
+            - key: YOUTUBE_API_KEY
+              name: YOUTUBE_API_KEY
+            - key: INSTAGRAM_ACCESS_TOKEN
+              name: INSTAGRAM_ACCESS_TOKEN
+            - key: TIKTOK_ACCESS_TOKEN
+              name: TIKTOK_ACCESS_TOKEN
+            - key: EMAIL_HOST_USER
+              name: EMAIL_HOST_USER
+            - key: EMAIL_HOST_PASSWORD
+              name: EMAIL_HOST_PASSWORD
+        resources:
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+          requests:
+            cpu: "0.5"
+            memory: "512Mi"
+        livenessProbe:
+          httpGet:
+            path: /api/health/
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/health/
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: cloudsql-instance
+          mountPath: /cloudsql
+        - name: media-volume
+          mountPath: /app/media
+        - name: logs-volume
+          mountPath: /app/logs
+        - name: gcp-credentials
+          mountPath: /app/credentials
+          readOnly: true
+      volumes:
+      - name: cloudsql-instance
+        csi:
+          driver: gce.csi.io
+          volumeAttributes:
+            share: PROJECT_ID:REGION:DB_INSTANCE_NAME
+      - name: media-volume
+        emptyDir: {}
+      - name: logs-volume
+        emptyDir: {}
+      - name: gcp-credentials
+        secret:
+          secretName: gcp-service-account-key
+      nodeSelector:
+        cloud.google.com/gke-nodepool: default-pool
+  traffic:
+  - percent: 100
+    latestRevision: true

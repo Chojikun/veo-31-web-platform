@@ -1,0 +1,119 @@
+# Cloud Run configuration for VEO31 Frontend
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: veo31-frontend
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/execution-environment: gen2
+  labels:
+    app: veo31
+    service: frontend
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "10"
+        autoscaling.knative.dev/minScale: "0"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 100
+      timeoutSeconds: 300
+      serviceAccountName: veo31-service-account@PROJECT_ID.iam.gserviceaccount.com
+      containers:
+      - image: REGION-docker.pkg.dev/PROJECT_ID/veo31/frontend:latest
+        name: frontend
+        ports:
+        - containerPort: 3000
+          name: http1
+        env:
+        - name: NODE_ENV
+          value: "production"
+        - name: PORT
+          value: "3000"
+        - name: POSTGRES_HOST
+          value: "/cloudsql/PROJECT_ID:REGION:DB_INSTANCE_NAME"
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          value: "veo31_videos"
+        - name: POSTGRES_USER
+          value: "veo31_user"
+        - name: MONGODB_URI
+          value: "mongodb://mongodb:27017/veo31_analytics"
+        - name: REDIS_HOST
+          value: "redis"
+        - name: REDIS_PORT
+          value: "6379"
+        - name: GOOGLE_CLOUD_PROJECT_ID
+          value: "PROJECT_ID"
+        - name: GOOGLE_CLOUD_BUCKET_NAME
+          value: "veo31-videos"
+        - name: VEO3_API_URL
+          value: "https://api.veo3.com/v1"
+        - name: WORDPRESS_DB_HOST
+          value: "wordpress-db"
+        - name: WORDPRESS_DB_NAME
+          value: "wordpress"
+        - name: WORDPRESS_DB_USER
+          value: "wordpress_user"
+        - name: CORS_ORIGIN
+          value: "https://veo31-frontend-HASH-REGION.a.run.app"
+        - name: MAX_FILE_SIZE
+          value: "104857600"
+        - name: UPLOAD_PATH
+          value: "/tmp/uploads"
+        envFrom:
+        - secretKeyRef:
+            name: veo31-secrets
+            items:
+            - key: VEO3_API_KEY
+              name: VEO3_API_KEY
+            - key: JWT_SECRET
+              name: JWT_SECRET
+            - key: POSTGRES_PASSWORD
+              name: POSTGRES_PASSWORD
+            - key: WORDPRESS_DB_PASSWORD
+              name: WORDPRESS_DB_PASSWORD
+        resources:
+          limits:
+            cpu: "1"
+            memory: "512Mi"
+          requests:
+            cpu: "0.5"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: cloudsql-instance
+          mountPath: /cloudsql
+        - name: tmp-volume
+          mountPath: /tmp
+      volumes:
+      - name: cloudsql-instance
+        csi:
+          driver: gce.csi.io
+          volumeAttributes:
+            share: PROJECT_ID:REGION:DB_INSTANCE_NAME
+      - name: tmp-volume
+        emptyDir: {}
+      nodeSelector:
+        cloud.google.com/gke-nodepool: default-pool
+  traffic:
+  - percent: 100
+    latestRevision: true

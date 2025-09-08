@@ -1,0 +1,298 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: veo31_postgres
+    environment:
+      POSTGRES_DB: veo31_videos
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:6.0
+    container_name: veo31_mongodb
+    environment:
+      MONGO_INITDB_DATABASE: veo31_analytics
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: veo31_redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+  # Node.js Frontend Server
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: veo31_frontend
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=veo31_videos
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - MONGODB_URI=mongodb://mongodb:27017/veo31_analytics
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID}
+      - GOOGLE_CLOUD_BUCKET_NAME=${GOOGLE_CLOUD_BUCKET_NAME}
+      - VEO3_API_KEY=${VEO3_API_KEY}
+      - VEO3_API_URL=${VEO3_API_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - WORDPRESS_DB_HOST=${WORDPRESS_DB_HOST}
+      - WORDPRESS_DB_NAME=${WORDPRESS_DB_NAME}
+      - WORDPRESS_DB_USER=${WORDPRESS_DB_USER}
+      - WORDPRESS_DB_PASSWORD=${WORDPRESS_DB_PASSWORD}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - veo31_network
+    restart: unless-stopped
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+
+  # Django Backend Server
+  backend:
+    build:
+      context: ./django_project
+      dockerfile: Dockerfile.backend
+    container_name: veo31_backend
+    environment:
+      - DEBUG=False
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=veo31_videos
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - MONGODB_URI=mongodb://mongodb:27017/veo31_analytics
+      - REDIS_URL=redis://redis:6379/0
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID}
+      - GOOGLE_CLOUD_BUCKET_NAME=${GOOGLE_CLOUD_BUCKET_NAME}
+      - GS_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS}
+      - VEO3_API_KEY=${VEO3_API_KEY}
+      - VEO3_API_URL=${VEO3_API_URL}
+      - YOUTUBE_API_KEY=${YOUTUBE_API_KEY}
+      - INSTAGRAM_ACCESS_TOKEN=${INSTAGRAM_ACCESS_TOKEN}
+      - TIKTOK_ACCESS_TOKEN=${TIKTOK_ACCESS_TOKEN}
+      - EMAIL_HOST=${EMAIL_HOST}
+      - EMAIL_PORT=${EMAIL_PORT}
+      - EMAIL_HOST_USER=${EMAIL_HOST_USER}
+      - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - veo31_network
+    restart: unless-stopped
+    volumes:
+      - ./uploads:/app/media
+      - ./logs:/app/logs
+      - ${GOOGLE_APPLICATION_CREDENTIALS}:${GOOGLE_APPLICATION_CREDENTIALS}:ro
+
+  # Celery Worker
+  celery_worker:
+    build:
+      context: ./django_project
+      dockerfile: Dockerfile.backend
+    container_name: veo31_celery_worker
+    command: celery -A veo31 worker -l info
+    environment:
+      - DEBUG=False
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=veo31_videos
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - MONGODB_URI=mongodb://mongodb:27017/veo31_analytics
+      - REDIS_URL=redis://redis:6379/0
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID}
+      - GOOGLE_CLOUD_BUCKET_NAME=${GOOGLE_CLOUD_BUCKET_NAME}
+      - GS_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS}
+      - VEO3_API_KEY=${VEO3_API_KEY}
+      - VEO3_API_URL=${VEO3_API_URL}
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - veo31_network
+    restart: unless-stopped
+    volumes:
+      - ./uploads:/app/media
+      - ./logs:/app/logs
+      - ${GOOGLE_APPLICATION_CREDENTIALS}:${GOOGLE_APPLICATION_CREDENTIALS}:ro
+
+  # Celery Beat (Scheduler)
+  celery_beat:
+    build:
+      context: ./django_project
+      dockerfile: Dockerfile.backend
+    container_name: veo31_celery_beat
+    command: celery -A veo31 beat -l info
+    environment:
+      - DEBUG=False
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=veo31_videos
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_password
+      - MONGODB_URI=mongodb://mongodb:27017/veo31_analytics
+      - REDIS_URL=redis://redis:6379/0
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID}
+      - GOOGLE_CLOUD_BUCKET_NAME=${GOOGLE_CLOUD_BUCKET_NAME}
+      - GS_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS}
+      - VEO3_API_KEY=${VEO3_API_KEY}
+      - VEO3_API_URL=${VEO3_API_URL}
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - veo31_network
+    restart: unless-stopped
+    volumes:
+      - ./uploads:/app/media
+      - ./logs:/app/logs
+      - ${GOOGLE_APPLICATION_CREDENTIALS}:${GOOGLE_APPLICATION_CREDENTIALS}:ro
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: veo31_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+      - ./uploads:/var/www/uploads
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+  # WordPress (Optional - for authentication)
+  wordpress:
+    image: wordpress:latest
+    container_name: veo31_wordpress
+    environment:
+      WORDPRESS_DB_HOST: wordpress_db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress_user
+      WORDPRESS_DB_PASSWORD: wordpress_password
+    ports:
+      - "8080:80"
+    depends_on:
+      - wordpress_db
+    networks:
+      - veo31_network
+    restart: unless-stopped
+    volumes:
+      - wordpress_data:/var/www/html
+
+  # WordPress Database
+  wordpress_db:
+    image: mysql:8.0
+    container_name: veo31_wordpress_db
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress_user
+      MYSQL_PASSWORD: wordpress_password
+      MYSQL_ROOT_PASSWORD: root_password
+    volumes:
+      - wordpress_db_data:/var/lib/mysql
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+  # Monitoring - Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: veo31_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+  # Monitoring - Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: veo31_grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    networks:
+      - veo31_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  redis_data:
+  wordpress_data:
+  wordpress_db_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  veo31_network:
+    driver: bridge

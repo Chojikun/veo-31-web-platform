@@ -1,0 +1,112 @@
+# Cloud Run configuration for VEO31 Celery Worker
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: veo31-worker
+  annotations:
+    run.googleapis.com/ingress: internal
+    run.googleapis.com/execution-environment: gen2
+  labels:
+    app: veo31
+    service: worker
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "3"
+        autoscaling.knative.dev/minScale: "0"
+        run.googleapis.com/cpu-throttling: "true"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 1
+      timeoutSeconds: 3600
+      serviceAccountName: veo31-service-account@PROJECT_ID.iam.gserviceaccount.com
+      containers:
+      - image: REGION-docker.pkg.dev/PROJECT_ID/veo31/backend:latest
+        name: worker
+        command: ["celery"]
+        args: ["-A", "veo31", "worker", "-l", "info", "--concurrency=2"]
+        env:
+        - name: DEBUG
+          value: "False"
+        - name: DJANGO_SETTINGS_MODULE
+          value: "veo31.settings"
+        - name: POSTGRES_HOST
+          value: "/cloudsql/PROJECT_ID:REGION:DB_INSTANCE_NAME"
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          value: "veo31_videos"
+        - name: POSTGRES_USER
+          value: "veo31_user"
+        - name: MONGODB_URI
+          value: "mongodb://mongodb:27017/veo31_analytics"
+        - name: REDIS_URL
+          value: "redis://redis:6379/0"
+        - name: GOOGLE_CLOUD_PROJECT_ID
+          value: "PROJECT_ID"
+        - name: GOOGLE_CLOUD_BUCKET_NAME
+          value: "veo31-videos"
+        - name: GS_PROJECT_ID
+          value: "PROJECT_ID"
+        - name: VEO3_API_URL
+          value: "https://api.veo3.com/v1"
+        - name: CELERY_BROKER_URL
+          value: "redis://redis:6379/0"
+        - name: CELERY_RESULT_BACKEND
+          value: "redis://redis:6379/0"
+        - name: CELERY_TASK_SERIALIZER
+          value: "json"
+        - name: CELERY_RESULT_SERIALIZER
+          value: "json"
+        - name: CELERY_ACCEPT_CONTENT
+          value: "json"
+        - name: CELERY_TIMEZONE
+          value: "UTC"
+        - name: CELERY_ENABLE_UTC
+          value: "True"
+        envFrom:
+        - secretKeyRef:
+            name: veo31-secrets
+            items:
+            - key: DJANGO_SECRET_KEY
+              name: DJANGO_SECRET_KEY
+            - key: VEO3_API_KEY
+              name: VEO3_API_KEY
+            - key: POSTGRES_PASSWORD
+              name: POSTGRES_PASSWORD
+        resources:
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+          requests:
+            cpu: "0.5"
+            memory: "512Mi"
+        volumeMounts:
+        - name: cloudsql-instance
+          mountPath: /cloudsql
+        - name: media-volume
+          mountPath: /app/media
+        - name: logs-volume
+          mountPath: /app/logs
+        - name: gcp-credentials
+          mountPath: /app/credentials
+          readOnly: true
+      volumes:
+      - name: cloudsql-instance
+        csi:
+          driver: gce.csi.io
+          volumeAttributes:
+            share: PROJECT_ID:REGION:DB_INSTANCE_NAME
+      - name: media-volume
+        emptyDir: {}
+      - name: logs-volume
+        emptyDir: {}
+      - name: gcp-credentials
+        secret:
+          secretName: gcp-service-account-key
+      nodeSelector:
+        cloud.google.com/gke-nodepool: default-pool
+  traffic:
+  - percent: 100
+    latestRevision: true
